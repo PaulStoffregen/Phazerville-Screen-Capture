@@ -1,4 +1,4 @@
-OS = LINUX
+OS ?= LINUX
 #OS = WINDOWS
 #OS = MACOS
 
@@ -12,10 +12,15 @@ LIBS = `$(WXCONFIG) --libs` -ludev -lX11
 else ifeq ($(OS), MACOS)
 TARGET = phazerville_screencapture.app
 CXX = g++
-WXCONFIG = ~/wxwidgets/3.2.6.macos.teensy/bin/wx-config
-ARCH = -mmacosx-version-min=10.10 -arch x86_64 -arch arm64
-CPPFLAGS = -O2 -Wall `$(WXCONFIG) --cppflags` $(ARCH) -D$(OS) -Wno-c++11-extensions
-LIBS = `$(WXCONFIG) --libs` $(ARCH) -framework IOKit -framework CoreFoundation
+WXCONFIG ?= wx-config
+WXCONFIG_ARGS ?= --static=yes
+MACOS_SIGN_DEPLOY ?= 1
+MACOS_ARCH ?= arm64
+MACOSX_DEPLOYMENT_TARGET ?= 11.0
+ARCH = -mmacosx-version-min=$(MACOSX_DEPLOYMENT_TARGET) -arch $(MACOS_ARCH)
+STRIP_FLAG =
+CPPFLAGS = -O2 -Wall `"$(WXCONFIG)" --cppflags` $(ARCH) -D$(OS) -Wno-c++11-extensions
+LIBS = `"$(WXCONFIG)" $(WXCONFIG_ARGS) --libs` $(ARCH) -framework IOKit -framework CoreFoundation
 
 else ifeq ($(OS), WINDOWS)
 TARGET = phazerville_screencapture.exe
@@ -29,6 +34,7 @@ endif
 
 OBJS = gui.o usb.o
 HEADERS = gui.h usb.h wx_all.h
+STRIP_FLAG ?= -s
 
 all: $(TARGET)
 
@@ -36,7 +42,7 @@ all: $(TARGET)
 	$(CXX) -c $(CPPFLAGS) -o $@ $<
 
 phazerville_screencapture: $(OBJS)
-	$(CXX) -s $(OBJS) -o $@ $(LIBS)
+	$(CXX) $(STRIP_FLAG) $(OBJS) -o $@ $(LIBS)
 
 phazerville_screencapture.exe: resource.o $(OBJS)
 	$(CXX) -s resource.o $(OBJS) -o $@ $(LIBS)
@@ -54,8 +60,10 @@ phazerville_screencapture.app: phazerville_screencapture $(OBJS) Info.plist
 	cp Info.plist $@/Contents
 	cp icon/icon.png $@/Contents/Resources
 	/bin/echo -n 'APPL????' > $@/Contents/PkgInfo
+ifeq ($(MACOS_SIGN_DEPLOY),1)
 	-pjrcmacsigntool $@
-	-scp -r phazerville_screencapture.app macair:
+	-scp -r $@ macair:
+endif
 
 clean:
 	rm -f *.o phazerville_screencapture phazerville_screencapture.exe

@@ -1,0 +1,4 @@
+*.o
+phazerville_screencapture*
+.build/
+.DS_Store
