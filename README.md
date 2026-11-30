@@ -4,7 +4,7 @@ Use with Ornament & Crime modular synth running [Phazerville](https://github.com
 
 Just connect by USB and you will see your Ornament & Crime display shown on your computer.
 
-![image](https://github.com/user-attachments/assets/dcfbf99d-994a-40c4-9383-07f9ed7f8565)
+![screenshot](./resources/screenshot.png)
 
 ## Building on macOS
 
